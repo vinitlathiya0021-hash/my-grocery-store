@@ -1,6 +1,41 @@
 let db,store,role,products=[],customers=[],suppliers=[],sales=[],cart=[];const $=x=>document.getElementById(x),money=n=>'₹'+(+n||0).toFixed(2),say=t=>$('msg').textContent=t;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const config=()=>JSON.parse(localStorage.getItem('mgs')||'{}');
 function show(id){['setup','auth','app'].forEach(x=>$(x).hidden=x!==id)}
-$('connect').onclick=()=>{localStorage.setItem('mgs',JSON.stringify({url:$('url').value.trim(),key:$('key').value.trim()}));location.reload()};
+
+$('connect').onclick=async()=>{
+  const url=$('url').value.trim().replace(/\/+$/,'');
+  const key=$('key').value.trim();
+
+  if(!url||!key){
+    return say('Please enter Supabase Project URL and Publishable Key.');
+  }
+
+  if(!/^https:\/\/[a-zA-Z0-9-]+\.supabase\.co$/.test(url)){
+    return say('Invalid Supabase Project URL.');
+  }
+
+  if(!key.startsWith('sb_publishable_')){
+    return say('Please enter the Supabase Publishable Key.');
+  }
+
+  if(!window.supabase?.createClient){
+    return say('Supabase library not loaded. Please refresh the page.');
+  }
+
+  try{
+    db=window.supabase.createClient(url,key);
+
+    localStorage.setItem('mgs',JSON.stringify({
+      url,
+      key
+    }));
+
+    show('auth');
+    say('Supabase settings saved. Please login.');
+  }catch(error){
+    say('Connection setup failed: '+error.message);
+  }
+};
+
 $('signup').onclick=async()=>{let {error}=await db.auth.signUp({email:$('email').value,password:$('password').value});say(error?.message||'Account created. Confirm email if required.')};
 $('login').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)say(error.message);else start()};
 $('logout').onclick=async()=>{await db.auth.signOut();show('auth')};
