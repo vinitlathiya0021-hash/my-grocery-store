@@ -81,8 +81,16 @@ async function start(){
     const {data:{user},error:userError}=await db.auth.getUser();
     if(userError)throw userError;
     const {data:m,error}=await db.from('store_members').select('store_id,role').eq('user_id',user.id).eq('active',true).maybeSingle();
-    if(error||!m){show('auth');say('Owner membership setup required. README જુઓ.');return}
-    store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;nav();await refresh();
+   if(error){
+  show('auth');
+  say('Membership Error: '+error.message);
+  return;
+}
+if(!m){
+  show('auth');
+  say('No active membership found for this login.');
+  return;
+} store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;nav();await refresh();
   }catch(error){
     show('setup');
     say('Supabase startup error: '+(error.message||'Please check URL, key and internet.'));
