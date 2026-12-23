@@ -105,7 +105,26 @@ $('addProduct').onclick=async()=>{if(role!=='owner')return say('Owner permission
 $('addCustomer').onclick=async()=>{let name=$('cn').value.trim();if(!name)return;let {error}=await db.from('customers').insert({store_id:store,name,phone:$('phone').value||null,reminder_days:+$('interval').value,reminder_consent:$('consent').checked,balance:0});say(error?.message||'Customer saved');if(!error)refresh()};
 $('addSupplier').onclick=async()=>{if(role!=='owner')return say('Owner only');let {error}=await db.from('suppliers').insert({store_id:store,name:$('sn').value.trim(),phone:$('sp').value||null,balance:0});say(error?.message||'Supplier saved');if(!error)refresh()};
 $('addCart').onclick=()=>{let p=products.find(x=>x.id===$('billProduct').value),q=+$('qty').value;if(!p||q<=0)return;if(q>+p.stock_qty)return say('Insufficient stock');cart.push({product_id:p.id,name:p.name,qty:q,price:+p.selling_price,gst:+p.gst_percent||0});drawCart()};
-function drawCart(){$('cart').innerHTML=cart.map((x,i)=>`<div class=row>${esc(x.name)} × ${x.qty} = ${money(x.qty*x.price)} <button onclick="window.removeCart(${i})">Remove</button></div>`).join('');$('total').textContent=money(cart.reduce((a,x)=>a+x.qty*x.price,0))}
+
+function drawCart(){
+  const subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0);
+  const discount=Math.min(subtotal,Math.max(0,+$('discount').value||0));
+  const total=subtotal-discount;
+  let breakup={};
+  cart.forEach(x=>{
+    const gross=x.qty*x.price;
+    const net=gross-(subtotal?discount*gross/subtotal:0);
+    const rate=+x.gst||0;
+    const tax=rate?net*rate/(100+rate):0;
+    if(!breakup[rate])breakup[rate]={taxable:0,gst:0};
+    breakup[rate].taxable+=net-tax;
+    breakup[rate].gst+=tax;
+  });
+  $('cart').innerHTML=cart.map((x,i)=>`<div class=row>${esc(x.name)} × ${x.qty} = ${money(x.qty*x.price)} <button onclick="window.removeCart(${i})">Remove</button></div>`).join('')+
+  ($('billKind').value==='gst'?'<b>GST Breakup (Included)</b>'+Object.entries(breakup).map(([r,v])=>`<div>GST ${r}% | Taxable: ${money(v.taxable)} | GST: ${money(v.gst)}</div>`).join(''):'');
+  $('total').textContent=money(total);
+}
+
 window.removeCart=i=>{cart.splice(i,1);drawCart()};
 $('saveBill').onclick=async()=>{
   if(!cart.length)return say('Cart is empty');
