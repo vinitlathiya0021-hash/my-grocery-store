@@ -99,7 +99,71 @@ $('addSupplier').onclick=async()=>{if(role!=='owner')return say('Owner only');le
 $('addCart').onclick=()=>{let p=products.find(x=>x.id===$('billProduct').value),q=+$('qty').value;if(!p||q<=0)return;if(q>+p.stock_qty)return say('Insufficient stock');cart.push({product_id:p.id,name:p.name,qty:q,price:+p.selling_price,gst:+p.gst_percent||0});drawCart()};
 function drawCart(){$('cart').innerHTML=cart.map((x,i)=>`<div class=row>${esc(x.name)} × ${x.qty} = ${money(x.qty*x.price)} <button onclick="window.removeCart(${i})">Remove</button></div>`).join('');$('total').textContent=money(cart.reduce((a,x)=>a+x.qty*x.price,0))}
 window.removeCart=i=>{cart.splice(i,1);drawCart()};
-$('saveBill').onclick=async()=>{if(!cart.length)return;let subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0),discount=+$('discount').value||0,total=Math.max(0,subtotal-discount);let {data:s,error}=await db.from('sales').insert({store_id:store,customer_id:$('billCustomer').value||null,subtotal,discount,total,payment_type:$('payment').value,bill_type:$('billKind').value,status:'completed'}).select().single();if(error)return say(error.message);let {error:ie}=await db.from('sale_items').insert(cart.map(x=>({store_id:store,sale_id:s.id,...x,product_name:x.name,unit_price:x.price,gst_percent:x.gst,line_total:x.qty*x.price})));if(ie)return say(ie.message);await db.from('audit_log').insert({store_id:store,action:'CREATE',entity:'sale',entity_id:s.id,details:{total}});$('billShare').innerHTML=`Bill ${esc(s.bill_no||s.id)} saved. <button onclick="window.shareBill('${s.id}',${total})">WhatsApp Share</button>`;cart=[];drawCart();refresh();say('Bill saved')};
+$('saveBill').onclick=async()=>{
+  if(!cart.length)return say('Cart is empty');
+
+  const subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0);
+  const discount=+$('discount').value||0;
+
+  if(discount<0||discount>subtotal)
+    return say('Invalid discount');
+
+  const total=subtotal-discount;
+  const isGST=$('billKind').value==='gst';
+
+  let taxable=0,gstAmount=0;
+
+  cart.forEach(x=>{
+    const gross=x.qty*x.price;
+    const net=gross-(subtotal?discount*gross/subtotal:0);
+    const tax=isGST?net*(+x.gst||0)/(100+(+x.gst||0)):0;
+    gstAmount+=tax;
+    taxable+=net-tax;
+  });
+
+  const {data:s,error}=await db.from('sales')
+    .insert({
+      store_id:store,
+      customer_id:$('billCustomer').value||null,
+      subtotal,discount,total,
+      payment_type:$('payment').value,
+      bill_type:$('billKind').value,
+      status:'completed'
+    }).select().single();
+
+  if(error)return say(error.message);
+
+  const {error:ie}=await db.from('sale_items').insert(
+    cart.map(x=>({
+      store_id:store,sale_id:s.id,
+      product_id:x.product_id,
+      product_name:x.name,
+      qty:x.qty,unit_price:x.price,
+      gst_percent:x.gst,
+      line_total:x.qty*x.price
+    }))
+  );
+
+  if(ie)return say(ie.message);
+
+  await db.from('audit_log').insert({
+    store_id:store,action:'CREATE',
+    entity:'sale',entity_id:s.id,
+    details:{total,taxable,gstAmount}
+  });
+
+  $('billShare').innerHTML=
+    `Bill ${esc(s.bill_no||s.id)} saved.
+    <br>Total: ${money(total)}
+    ${isGST?`<br>Taxable: ${money(taxable)}
+    <br>GST Included: ${money(gstAmount)}`:''}
+    <br><button onclick="window.shareBill('${s.id}',${total})">WhatsApp Share</button>`;
+
+  cart=[];
+  drawCart();
+  refresh();
+  say('Bill saved');
+};
 window.shareBill=(id,total)=>window.open('https://wa.me/?text='+encodeURIComponent(`My Grocery Store bill ${id} Total ₹${total}`),'_blank');
 $('savePurchase').onclick=async()=>{if(role!=='owner')return say('Owner only');let p=products.find(x=>x.id===$('purchaseProduct').value),q=+$('purchaseQty').value,c=+$('purchaseCost').value;if(!p||q<=0)return;let {data:r,error}=await db.from('purchases').insert({store_id:store,supplier_id:$('supplierPick').value||null,invoice_no:$('invoice').value,total:q*c,status:'received'}).select().single();if(error)return say(error.message);let {error:e}=await db.from('purchase_items').insert({store_id:store,purchase_id:r.id,product_id:p.id,product_name:p.name,qty:q,unit_cost:c,line_total:q*c});say(e?.message||'Purchase saved');refresh()};
 $('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {error}=await db.from('customer_payments').insert({store_id:store,customer_id:$('payCustomer').value,amount:a,method:$('payMethod').value});say(error?.message||'Payment collected');if(!error)refresh()};
