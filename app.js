@@ -246,4 +246,88 @@ $('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {e
 $('eligible').onclick=()=>$('eligibleList').innerHTML=customers.filter(c=>c.reminder_consent&&+c.balance>0).map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} — ${money(c.balance)} — every ${c.reminder_days} days</div>`).join('')||'No eligible reminders';
 $('report').onclick=()=>{let a=$('from').value?new Date($('from').value):new Date(0),b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(rows.reduce((x,s)=>x+ +s.total,0))}`};
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
-$('exportProducts').onclick=()=>download('products.csv',products);$('exportSales').onclick=()=>download('sales.csv',sales);$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products,customers,suppliers,sales},null,2)],{type:'application/json'}));a.download='grocery-backup.json';a.click()};$('refresh').onclick=refresh;start();
+$('exportProducts').onclick=()=>download('products.csv',products);$('exportSales').onclick=()=>download('sales.csv',sales);$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products,customers,suppliers,sales},null,2)],{type:'application/json'}));a.download='grocery-backup.json';a.click()};$('refresh').onclick=refresh; 
+let editingProductId = null;
+
+function renderProductEditorList() {
+  $('productList').innerHTML = products.map(p => `
+    <div class="row">
+      ${esc(p.name)} | ${money(p.selling_price)}
+      | Stock ${p.stock_qty} | GST ${p.gst_percent}%
+      <button onclick="window.editProduct('${p.id}')">Edit</button>
+    </div>
+  `).join('');
+}
+
+window.editProduct = id => {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+
+  editingProductId = id;
+  $('pn').value = p.name || '';
+  $('barcode').value = p.barcode || '';
+  $('category').value = p.category || '';
+  $('unit').value = p.unit || 'pcs';
+  $('cost').value = p.cost_price || 0;
+  $('price').value = p.selling_price || 0;
+  $('mrp').value = p.mrp || '';
+  $('gst').value = p.gst_percent || 0;
+  $('stock').value = p.stock_qty || 0;
+  $('minimum').value = p.low_stock_threshold || 0;
+  $('expiry').value = p.expiry_date || '';
+
+  $('addProduct').textContent = 'Update Product';
+  window.scrollTo(0, 0);
+};
+
+const oldRefresh = refresh;
+refresh = async () => {
+  await oldRefresh();
+  renderProductEditorList();
+};
+
+$('addProduct').onclick = async () => {
+  if (role !== 'owner') return say('Owner permission required');
+
+  const name = $('pn').value.trim();
+  if (!name) return say('Product name required');
+
+  const row = {
+    name,
+    barcode: $('barcode').value || null,
+    category: $('category').value || null,
+    unit: $('unit').value || 'pcs',
+    cost_price: +$('cost').value || 0,
+    selling_price: +$('price').value || 0,
+    mrp: +$('mrp').value || null,
+    gst_percent: +$('gst').value || 0,
+    stock_qty: +$('stock').value || 0,
+    low_stock_threshold: +$('minimum').value || 0,
+    expiry_date: $('expiry').value || null
+  };
+
+  let result;
+
+  if (editingProductId) {
+    result = await db.from('products')
+      .update(row)
+      .eq('id', editingProductId)
+      .eq('store_id', store);
+  } else {
+    result = await db.from('products')
+      .insert({...row, store_id: store, active: true});
+  }
+
+  if (result.error) return say(result.error.message);
+
+  editingProductId = null;
+  $('addProduct').textContent = 'Save product';
+
+  ['pn','barcode','category','cost','price','mrp','gst','stock','minimum','expiry']
+    .forEach(id => $(id).value = '');
+
+  $('unit').value = 'pcs';
+  say('Product saved successfully');
+  await refresh();
+};
+start();
