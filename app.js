@@ -192,7 +192,56 @@ $('saveBill').onclick=async()=>{
   say('Bill saved');
 };
 window.shareBill=(id,total)=>window.open('https://wa.me/?text='+encodeURIComponent(`My Grocery Store bill ${id} Total ₹${total}`),'_blank');
-$('savePurchase').onclick=async()=>{if(role!=='owner')return say('Owner only');let p=products.find(x=>x.id===$('purchaseProduct').value),q=+$('purchaseQty').value,c=+$('purchaseCost').value;if(!p||q<=0)return;let {data:r,error}=await db.from('purchases').insert({store_id:store,supplier_id:$('supplierPick').value||null,invoice_no:$('invoice').value,total:q*c,status:'received'}).select().single();if(error)return say(error.message);let {error:e}=await db.from('purchase_items').insert({store_id:store,purchase_id:r.id,product_id:p.id,product_name:p.name,qty:q,unit_cost:c,line_total:q*c});say(e?.message||'Purchase saved');refresh()};
+
+$('savePurchase').onclick=async()=>{
+  if(role!=='owner')return say('Owner only');
+
+  let p=products.find(x=>x.id===$('purchaseProduct').value);
+  let q=+$('purchaseQty').value;
+  let c=+$('purchaseCost').value;
+
+  if(!p||!Number.isFinite(q)||q<=0||!Number.isFinite(c)||c<0)
+    return say('Enter valid product, quantity and unit cost');
+
+  let {data:r,error}=await db.from('purchases').insert({
+    store_id:store,
+    supplier_id:$('supplierPick').value||null,
+    invoice_no:$('invoice').value,
+    total:q*c,
+    status:'received'
+  }).select().single();
+
+  if(error)return say(error.message);
+
+  let {error:e}=await db.from('purchase_items').insert({
+    store_id:store,
+    purchase_id:r.id,
+    product_id:p.id,
+    product_name:p.name,
+    qty:q,
+    unit_cost:c,
+    line_total:q*c
+  });
+
+  if(e)return say('Purchase item save failed: '+e.message);
+
+  let newStock=Number(p.stock_qty||0)+q;
+
+  let {error:stockError}=await db.from('products')
+    .update({
+      stock_qty:newStock,
+      cost_price:c
+    })
+    .eq('id',p.id)
+    .eq('store_id',store);
+
+  if(stockError)
+    return say('Purchase saved but stock update failed: '+stockError.message);
+
+  say('Purchase saved. Stock updated: '+newStock);
+  await refresh();
+};
+
 $('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {error}=await db.from('customer_payments').insert({store_id:store,customer_id:$('payCustomer').value,amount:a,method:$('payMethod').value});say(error?.message||'Payment collected');if(!error)refresh()};
 $('eligible').onclick=()=>$('eligibleList').innerHTML=customers.filter(c=>c.reminder_consent&&+c.balance>0).map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} — ${money(c.balance)} — every ${c.reminder_days} days</div>`).join('')||'No eligible reminders';
 $('report').onclick=()=>{let a=$('from').value?new Date($('from').value):new Date(0),b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(rows.reduce((x,s)=>x+ +s.total,0))}`};
