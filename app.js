@@ -217,7 +217,7 @@ if(!updated || !updated.length)
   refresh();
   say('Bill saved');
 };
-window.shareBill=(id,total)=>window.open('https://wa.me/?text='+encodeURIComponent(`My Grocery Store bill ${id} Total ₹${total}`),'_blank');
+window.shareBill=(id,total)=>window.open('https://wa.me/?text='+encodeURIComponent(`Krishna Grocery Store bill ${id} Total ₹${total}`),'_blank');
 
 $('savePurchase').onclick=async()=>{
   if(role!=='owner')return say('Owner only');
