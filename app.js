@@ -197,7 +197,7 @@ for(const x of cart){
 if(se)return say('Stock update failed: '+se.message);
 if(!updated || !updated.length)
   return say('Bill saved, but stock was not updated. Check owner policy.');
-
+}
   
   await db.from('audit_log').insert({
     store_id:store,action:'CREATE',
