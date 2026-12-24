@@ -187,14 +187,18 @@ for(const x of cart){
 
   const newStock=Math.max(0,Number(p.stock_qty||0)-Number(x.qty||0));
 
-  const {error:se}=await db
-    .from('products')
-    .update({stock_qty:newStock})
-    .eq('id',x.product_id)
-    .eq('store_id',store);
+  const {data:updated,error:se}=await db
+  .from('products')
+  .update({stock_qty:newStock})
+  .eq('id',x.product_id)
+  .eq('store_id',store)
+  .select('id,stock_qty');
 
-  if(se)return say('Bill saved, but stock update failed: '+se.message);
-}
+if(se)return say('Stock update failed: '+se.message);
+if(!updated || !updated.length)
+  return say('Bill saved, but stock was not updated. Check owner policy.');
+
+  
   await db.from('audit_log').insert({
     store_id:store,action:'CREATE',
     entity:'sale',entity_id:s.id,
