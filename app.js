@@ -160,16 +160,19 @@ $('saveBill').onclick=async()=>{
 
   if(error)return say(error.message);
 
-  const {error:ie}=await db.from('sale_items').insert(
-    cart.map(x=>({
-      store_id:store,sale_id:s.id,
-      product_id:x.product_id,
-      product_name:x.name,
-      qty:x.qty,unit_price:x.price,
-      gst_percent:x.gst,
-      line_total:x.qty*x.price
-    }))
-  );
+  const {error:ie}=await
+db.from('sale_items').insert(
+cart.map(x=>({
+sale_id:s.id,
+product_id:x.product_id,
+product_name:x.name,
+quantity:x.qty,
+selling_price:x.price,
+gst_percent:x.gst||0,
+gst_amount:(x.qty*x.price)*(x.gst||0)/(100+(x.gst||0)),
+line_total:x.qty*x.price
+}))
+);
 
   if(ie)return say(ie.message);
 
