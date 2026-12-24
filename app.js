@@ -175,7 +175,26 @@ line_total:x.qty*x.price
 );
 
   if(ie)return say(ie.message);
+for(const x of cart){
+  const {data:p,error:pe}=await db
+    .from('products')
+    .select('id,stock_qty')
+    .eq('id',x.product_id)
+    .eq('store_id',store)
+    .single();
 
+  if(pe)return say('Bill saved, but stock read failed: '+pe.message);
+
+  const newStock=Math.max(0,Number(p.stock_qty||0)-Number(x.qty||0));
+
+  const {error:se}=await db
+    .from('products')
+    .update({stock_qty:newStock})
+    .eq('id',x.product_id)
+    .eq('store_id',store);
+
+  if(se)return say('Bill saved, but stock update failed: '+se.message);
+}
   await db.from('audit_log').insert({
     store_id:store,action:'CREATE',
     entity:'sale',entity_id:s.id,
