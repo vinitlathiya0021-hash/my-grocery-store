@@ -154,7 +154,7 @@ $('saveBill').onclick=async()=>{
       customer_id:$('billCustomer').value||null,
       subtotal,discount,total,
       payment_type:$('payment').value,
-      bill_type:$('billKind').value,
+      bill_type:$('billKind').value.toUpperCase(),
       status:'completed'
     }).select().single();
 
