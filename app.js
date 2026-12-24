@@ -1,6 +1,6 @@
 let db,store,role,products=[],customers=[],suppliers=[],sales=[],cart=[];const $=x=>document.getElementById(x),money=n=>'₹'+(+n||0).toFixed(2),say=t=>{['msg','setupMsg','authMsg'].forEach(id=>{if($(id))$(id).textContent=t;});};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const config=()=>JSON.parse(localStorage.getItem('mgs')||'{}');
 function show(id){['setup','auth','reset','app'].forEach(x=>{if($(x))$(x).hidden=x!==id})}
-$('connect').onclick=async()=>{alert('Connect click working');
+$('connect').onclick=async()=>{
   const url=$('url').value.trim().replace(/\/+$/,'');
   const key=$('key').value.trim();
   const btn=$('connect');
