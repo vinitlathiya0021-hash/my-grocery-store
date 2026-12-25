@@ -9,7 +9,25 @@
 <section id="billing" class="card page" hidden><h2>Billing</h2><select id="billKind"><option value="normal">Normal bill</option><option value="gst">GST bill</option></select><select id="billCustomer"></select><select id="billProduct"></select><input id="qty" type="number" value="1" min="1"><button id="addCart">Add to cart</button><div id="cart"></div><p>Total: <b id="total">₹0</b></p><select id="payment"><option value="cash">Cash</option><option value="upi">UPI</option><option value="credit">Udhar</option></select><input id="discount" type="number" placeholder="Discount ₹" value="0"><button id="saveBill">Save bill</button><div id="billShare"></div></section>
 <section id="purchases" class="card page" hidden><h2>Purchase entry</h2><select id="supplierPick"></select><select id="purchaseProduct"></select><input id="purchaseQty" type="number" value="1"><input id="purchaseCost" type="number" placeholder="Unit cost"><input id="invoice" placeholder="Invoice number"><button id="savePurchase">Save purchase</button><div id="purchaseList"></div></section>
 <section id="suppliers" class="card page" hidden><h2>Suppliers</h2><input id="sn" placeholder="Supplier name"><input id="sp" placeholder="Mobile"><button id="addSupplier">Save supplier</button><div id="supplierList"></div></section>
-<section id="payments" class="card page" hidden><h2>Customer payment collection</h2><select id="payCustomer"></select><input id="payAmount" type="number" placeholder="Amount"><select id="payMethod"><option value="cash">Cash</option><option value="upi">UPI</option></select><button id="collect">Collect payment</button></section>
+<section id="payments" class="card page" hidden>
+<h2>Customer payment collection</h2>
+<select id="payCustomer"></select>
+<input id="payAmount" type="number" placeholder="Amount">
+<select id="payMethod">
+<option value="cash">Cash</option>
+<option value="upi">UPI</option>
+</select>
+<button id="collect">Collect payment</button>
+
+<h2>Supplier Payment</h2>
+<select id="paySupplier"></select>
+<input id="supplierPayAmount" type="number" placeholder="Amount">
+<select id="supplierPayMethod">
+<option value="cash">Cash</option>
+<option value="upi">UPI</option>
+</select>
+<button id="paySupplierBtn">Pay Supplier</button>
+</section>
 <section id="reports" class="card page" hidden><h2>Reports</h2><input id="from" type="date"><input id="to" type="date"><button id="report">Show report</button><button id="exportSales">Export sales CSV</button><div id="reportOut"></div></section>
 <section id="reminders" class="card page" hidden><h2>Outstanding reminders</h2><p>Eligible customers only. Automatic sending requires WhatsApp Business API or SMS gateway, templates and consent.</p><button id="eligible">Show eligible customers</button><div id="eligibleList"></div></section>
 <section id="settings" class="card page" hidden><h2>Settings & Backup</h2><button id="backup">Download JSON backup</button><button id="refresh">Refresh</button><p id="role"></p></section></section></main><script src="app.js?v=6"></script></body></html>
