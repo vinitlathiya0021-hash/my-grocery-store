@@ -301,7 +301,35 @@ $('savePurchase').onclick=async()=>{
   await refresh();
 };
 
-$('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {error}=await db.from('customer_payments').insert({store_id:store,customer_id:$('payCustomer').value,amount:a,method:$('payMethod').value});say(error?.message||'Payment collected');if(!error)refresh()};$('paySupplierBtn').onclick=async()=>{
+$('collect').onclick=async()=>{
+  let a=Number($('payAmount').value);
+  let id=$('payCustomer').value;
+  if(!id||a<=0)return say('Select customer and enter valid amount');
+
+  let {data:c,error:ce}=await db.from('customers')
+    .select('balance').eq('id',id).eq('store_id',store).single();
+  if(ce)return say(ce.message);
+
+  if(a>Number(c.balance||0))
+    return say('Payment is greater than customer due');
+
+  let {error}=await db.from('customer_payments').insert({
+    store_id:store,
+    customer_id:id,
+    amount:a,
+    method:$('payMethod').value
+  });
+  if(error)return say(error.message);
+
+  let {error:ue}=await db.from('customers')
+    .update({balance:Number(c.balance||0)-a})
+    .eq('id',id).eq('store_id',store);
+  if(ue)return say('Payment saved but balance update failed: '+ue.message);
+
+  $('payAmount').value='';
+  say('Payment collected and balance updated');
+  await refresh();
+};
   let a=Number($('supplierPayAmount').value);
   let id=$('paySupplier').value;
   if(!id||a<=0)return say('Select supplier and enter valid amount');
