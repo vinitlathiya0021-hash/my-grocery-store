@@ -98,7 +98,25 @@ if(!m){
 }
 function nav(){let pages=['home','billing','products','purchases','customers','suppliers','payments','reports','reminders','settings'];$('nav').innerHTML=pages.map(p=>`<button data-p="${p}">${p}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==b.dataset.p))}
 async function get(t,order='created_at'){let {data,error}=await db.from(t).select('*').eq('store_id',store).order(order,{ascending:false}).limit(1000);if(error){say(error.message);return []}return data||[]}
-async function refresh(){[products,customers,suppliers,sales]=await Promise.all([get('products','name'),get('customers','name'),get('suppliers','name'),get('sales')]);render()}
+async function refresh(){
+[products,customers,suppliers,sales]=await Promise.all([
+get('products','name'),
+get('customers','name'),
+get('suppliers','name'),
+get('sales')
+]);
+const [purchases,payments]=await Promise.all([
+get('purchases'),
+get('supplier_payments')
+]);
+suppliers=suppliers.map(s=>({
+...s,
+balance:Number(s.opening_balance||0)+
+purchases.filter(p=>p.supplier_id===s.id&&p.status==='received').reduce((a,p)=>a+Number(p.total||0),0)-
+payments.filter(p=>p.supplier_id===s.id).reduce((a,p)=>a+Number(p.amount||0),0)
+}));
+render();
+}
 const options=a=>a.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
 function render(){$('productList').innerHTML=products.map(p=>`<div class=row>${esc(p.name)} | ${money(p.selling_price)} | Stock ${p.stock_qty} | GST ${p.gst_percent}%</div>`).join('');$('customerList').innerHTML=customers.map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} | Due ${money(c.balance)} | ${c.reminder_days}d | Consent ${c.reminder_consent?'Yes':'No'}</div>`).join('');$('supplierList').innerHTML=suppliers.map(s=>`<div class=row>${esc(s.name)} | Due ${money(s.balance)}</div>`).join('');$('billProduct').innerHTML=options(products);$('purchaseProduct').innerHTML=options(products);$('billCustomer').innerHTML='<option value="">Walk-in</option>'+options(customers);$('payCustomer').innerHTML=options(customers);$('supplierPick').innerHTML=options(suppliers);$('stats').innerHTML=`Sales ${money(sales.reduce((a,s)=>a+ +s.total,0))} • Products ${products.length} • Udhar ${money(customers.reduce((a,c)=>a+ +c.balance,0))}`;$('alerts').innerHTML=products.filter(p=>+p.stock_qty<=+p.low_stock_threshold).map(p=>`<div class=row>Low stock: ${esc(p.name)}</div>`).join('')||'No low stock';}
 $('addProduct').onclick=async()=>{if(role!=='owner')return say('Owner permission required');let name=$('pn').value.trim();if(!name)return;let row={store_id:store,name,barcode:$('barcode').value||null,category:$('category').value||null,unit:$('unit').value||'pcs',cost_price:+$('cost').value||0,selling_price:+$('price').value||0,mrp:+$('mrp').value||null,gst_percent:+$('gst').value||0,stock_qty:+$('stock').value||0,low_stock_threshold:+$('minimum').value||0,expiry_date:$('expiry').value||null,active:true};let {error}=await db.from('products').insert(row);say(error?.message||'Product saved');if(!error)refresh()};
