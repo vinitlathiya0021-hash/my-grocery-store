@@ -216,7 +216,22 @@ if(se)return say('Stock update failed: '+se.message);
 if(!updated || !updated.length)
   return say('Bill saved, but stock was not updated. Check owner policy.');
 }
-  
+if($('payment').value==='credit'){
+  const cid=$('billCustomer').value;
+  if(!cid)return say('Select customer for Udhar bill');
+
+  const {data:c,error:ce}=await db.from('customers')
+    .select('balance').eq('id',cid)
+    .eq('store_id',store).single();
+
+  if(ce)return say('Bill saved, balance read failed: '+ce.message);
+
+  const {error:cu}=await db.from('customers')
+    .update({balance:Number(c.balance||0)+total})
+    .eq('id',cid).eq('store_id',store);
+
+  if(cu)return say('Bill saved, balance update failed: '+cu.message);
+}  
   await db.from('audit_log').insert({
     store_id:store,action:'CREATE',
     entity:'sale',entity_id:s.id,
