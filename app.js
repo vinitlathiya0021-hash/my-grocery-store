@@ -286,7 +286,22 @@ $('savePurchase').onclick=async()=>{
   await refresh();
 };
 
-$('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {error}=await db.from('customer_payments').insert({store_id:store,customer_id:$('payCustomer').value,amount:a,method:$('payMethod').value});say(error?.message||'Payment collected');if(!error)refresh()};
+$('collect').onclick=async()=>{let a=+$('payAmount').value;if(a<=0)return;let {error}=await db.from('customer_payments').insert({store_id:store,customer_id:$('payCustomer').value,amount:a,method:$('payMethod').value});say(error?.message||'Payment collected');if(!error)refresh()};$('paySupplierBtn').onclick=async()=>{
+  let a=Number($('supplierPayAmount').value);
+  let id=$('paySupplier').value;
+  if(!id||a<=0)return say('Select supplier and enter valid amount');
+  let {error}=await db.from('supplier_payments').insert({
+    store_id:store,
+    supplier_id:id,
+    amount:a,
+    payment_date:new Date().toISOString().slice(0,10),
+    payment_mode:$('supplierPayMethod').value
+  });
+  if(error)return say(error.message);
+  $('supplierPayAmount').value='';
+  say('Supplier payment saved');
+  await refresh();
+};
 $('eligible').onclick=()=>$('eligibleList').innerHTML=customers.filter(c=>c.reminder_consent&&+c.balance>0).map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} — ${money(c.balance)} — every ${c.reminder_days} days</div>`).join('')||'No eligible reminders';
 $('report').onclick=()=>{let a=$('from').value?new Date($('from').value):new Date(0),b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(rows.reduce((x,s)=>x+ +s.total,0))}`};
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
