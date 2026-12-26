@@ -34,3 +34,26 @@ nav button:nth-child(10) {
 nav button {
   color: white;
 }
+/* Krishna Grocery Store - Menu Icons */
+nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: white;
+  font-weight: 600;
+}
+
+nav button:nth-child(1)::before { content: "⌂"; }
+nav button:nth-child(2)::before { content: "▣"; }
+nav button:nth-child(3)::before { content: "▦"; }
+nav button:nth-child(4)::before { content: "🛒"; }
+nav button:nth-child(5)::before { content: "♙"; }
+nav button:nth-child(6)::before { content: "♧"; }
+nav button:nth-child(7)::before { content: "₹"; }
+nav button:nth-child(8)::before { content: "▥"; }
+nav button:nth-child(9)::before { content: "◷"; }
+nav button:nth-child(10)::before { content: "⚙"; }
+
+nav button::before {
+  font-size: 20px;
+}
