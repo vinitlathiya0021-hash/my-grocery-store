@@ -1,36 +1,30 @@
 let db,store,role,products=[],customers=[],suppliers=[],sales=[],cart=[];const $=x=>document.getElementById(x),money=n=>'₹'+(+n||0).toFixed(2),say=t=>{['msg','setupMsg','authMsg'].forEach(id=>{if($(id))$(id).textContent=t;});};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const config=()=>JSON.parse(localStorage.getItem('mgs')||'{}');
 function show(id){['setup','auth','reset','app'].forEach(x=>{if($(x))$(x).hidden=x!==id})}
-$('connect').onclick=async()=>{
+$('connect').onclick=()=>{
   const url=$('url').value.trim().replace(/\/+$/,'');
   const key=$('key').value.trim();
   const btn=$('connect');
 
-  if(!url||!key)return say('Project URL ane Publishable Key banne nakho.');
-  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))
-    return say('Project URL khotu lage chhe. Supabase Dashboard mathi fari copy karo.');
-  if(!(key.startsWith('sb_publishable_')||key.startsWith('eyJ')))
-    return say('Supabase Publishable key nakho. Secret key no upyog na karo.');
-  if(!window.supabase?.createClient)
-    return say('Supabase library load nathi thai. Internet check kari page refresh karo.');
+  if(!url||!key)
+    return say('Project URL ane Publishable Key banne nakho.');
 
-  btn.disabled=true;
-  btn.textContent='Checking...';
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))
+    return say('Project URL check karo.');
+
+  if(!key.startsWith('sb_publishable_')&&!key.startsWith('eyJ'))
+    return say('Valid Publishable / Anon public key nakho.');
+
+  if(!window.supabase?.createClient)
+    return say('Supabase library load nathi thai. Internet check karo.');
+
   try{
-    const response=await fetch(url+'/auth/v1/health',{headers:{apikey:key}});
-    if(!response.ok){
-      const detail=await response.text();
-      throw new Error('Supabase e status '+response.status+' aapyo. URL/Key check karo. '+detail.slice(0,160));
-    }
     db=window.supabase.createClient(url,key);
     localStorage.setItem('mgs',JSON.stringify({url,key}));
-    $('setupMsg').textContent='Connection successful. Have Login / Sign up karo.';
+    $('setupMsg').textContent='Connection settings saved successfully.';
     show('auth');
-    say('Supabase connection successful. Login / Sign up karo.');
+    say('Connection settings saved. Have Login karo.');
   }catch(error){
-    say('Connect failed: '+(error.message||'Internet athva Supabase URL/Key check karo.'));
-  }finally{
-    btn.disabled=false;
-    btn.textContent='Connect';
+    say('Connect failed: '+error.message);
   }
 };
 $('signup').onclick=async()=>{let {error}=await db.auth.signUp({email:$('email').value,password:$('password').value});say(error?.message||'Account created. Confirm email if required.')};
