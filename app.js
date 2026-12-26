@@ -330,7 +330,7 @@ $('collect').onclick=async()=>{
   say('Payment collected and balance updated');
   await refresh();
 };
-  let a=Number($('supplierPayAmount').value);
+$('paySupplierBtn').onclick=async()=>{  let a=Number($('supplierPayAmount').value);
   let id=$('paySupplier').value;
   if(!id||a<=0)return say('Select supplier and enter valid amount');
   let {error}=await db.from('supplier_payments').insert({
