@@ -1,1 +1,36 @@
 *{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#203027;font:15px system-ui}header{background:#176b45;color:white;padding:14px 5%;display:flex;justify-content:space-between}main{max-width:1050px;margin:16px auto;padding:0 12px}.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 12px #1232}input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;border:1px solid #cbd8cf;border-radius:8px;font:inherit}button{background:#176b45;color:white;border:0;border-radius:8px;padding:11px 14px;margin:4px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}nav{display:flex;overflow:auto;background:white;padding:6px;border-radius:10px}nav button{white-space:nowrap}.page[hidden],section[hidden]{display:none}.row{padding:9px;border-bottom:1px solid #e5ece7}small{color:#607368}
+
+/* Krishna Grocery Store - 10 Menu Colors */
+nav button:nth-child(1) {
+  background: #2563EB;
+}
+nav button:nth-child(2) {
+  background: #16A34A;
+}
+nav button:nth-child(3) {
+  background: #9333EA;
+}
+nav button:nth-child(4) {
+  background: #EA580C;
+}
+nav button:nth-child(5) {
+  background: #0891B2;
+}
+nav button:nth-child(6) {
+  background: #A16207;
+}
+nav button:nth-child(7) {
+  background: #0D9488;
+}
+nav button:nth-child(8) {
+  background: #DB2777;
+}
+nav button:nth-child(9) {
+  background: #D97706;
+}
+nav button:nth-child(10) {
+  background: #64748B;
+}
+nav button {
+  color: white;
+}
