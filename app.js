@@ -345,7 +345,19 @@ $('paySupplierBtn').onclick=async()=>{  let a=Number($('supplierPayAmount').valu
   await refresh();
 };
 $('eligible').onclick=()=>$('eligibleList').innerHTML=customers.filter(c=>c.reminder_consent&&+c.balance>0).map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} — ${money(c.balance)} — every ${c.reminder_days} days</div>`).join('')||'No eligible reminders';
-$('report').onclick=()=>{let a=$('from').value?new Date($('from').value):new Date(0),b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(rows.reduce((x,s)=>x+ +s.total,0))}`};
+$('report').onclick=async()=>{
+let a=$('from').value?new Date($('from').value):new Date(0),
+b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),
+rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);
+let revenue=rows.reduce((x,s)=>x+Number(s.total||0),0);
+let cost=0;
+if(rows.length){
+let {data:items,error}=await db.from('sale_items').select('quantity,purchase_price,sale_id').in('sale_id',rows.map(s=>s.id));
+if(error)return say(error.message);
+cost=(items||[]).reduce((x,i)=>x+Number(i.quantity||0)*Number(i.purchase_price||0),0);
+}
+$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(revenue)}; Purchase Cost ${money(cost)}; Profit ${money(revenue-cost)}`;
+};
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
 $('exportProducts').onclick=()=>download('products.csv',products);$('exportSales').onclick=()=>download('sales.csv',sales);$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products,customers,suppliers,sales},null,2)],{type:'application/json'}));a.download='grocery-backup.json';a.click()};$('refresh').onclick=refresh; 
 let editingProductId = null;
