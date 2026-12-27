@@ -90,8 +90,12 @@ if(!m){
     say('Supabase startup error: '+(error.message||'Please check URL, key and internet.'));
   }
 }
-function nav(){let pages=['home','billing','products','purchases','customers','suppliers','payments','reports','reminders','settings'];$('nav').innerHTML=pages.map(p=>`<button data-p="${p}">${p}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==b.dataset.p))}
-async function get(t,order='created_at'){let {data,error}=await db.from(t).select('*').eq('store_id',store).order(order,{ascending:false}).limit(1000);if(error){say(error.message);return []}return data||[]}
+function nav(){
+let pages=['home','billing','products','purchases','customers','suppliers','payments','reports','reminders','settings'];
+let icons=['⌂','🧾','🧺','🛒','👥','🚚','💳','📊','🔔','⚙️'];
+$('nav').innerHTML=pages.map((p,i)=>`<button data-p="${p}"><span>${icons[i]}</span> ${p}</button>`).join('');
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==b.dataset.p));
+}async function get(t,order='created_at'){let {data,error}=await db.from(t).select('*').eq('store_id',store).order(order,{ascending:false}).limit(1000);if(error){say(error.message);return []}return data||[]}
 async function refresh(){
 [products,customers,suppliers,sales]=await Promise.all([
 get('products','name'),
