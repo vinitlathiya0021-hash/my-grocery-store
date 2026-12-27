@@ -176,3 +176,11 @@ header button {
   box-shadow: 0 3px 10px rgba(0,0,0,.06);
   font-weight: 700;
 }
+#logout {
+  padding: 7px 10px !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  width: auto !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
