@@ -57,3 +57,17 @@ nav button:nth-child(10)::before { content: "⚙"; }
 nav button::before {
   font-size: 20px;
 }
+/* Premium Blue Green Header */
+header {
+  background: linear-gradient(120deg, #075985, #087F5B, #16A34A);
+  color: #ffffff;
+  border-bottom: 4px solid #38BDF8;
+  box-shadow: 0 5px 18px rgba(0, 80, 100, 0.18);
+  border-radius: 0 0 22px 22px;
+}
+
+header h1 {
+  color: #ffffff;
+  letter-spacing: 0.3px;
+  text-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
