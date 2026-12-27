@@ -97,3 +97,72 @@ nav button:nth-child(7)::before { color:#0D9488; }
 nav button:nth-child(8)::before { color:#DB2777; }
 nav button:nth-child(9)::before { color:#D97706; }
 nav button:nth-child(10)::before { color:#64748B; }
+/* Krishna Grocery Store - Final Premium Menu Style */
+
+nav button {
+  background: #ffffff !important;
+  color: #263238 !important;
+  border: 1px solid #edf0f2 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+  padding: 9px 13px !important;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+nav button::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 12px;
+  margin-right: 2px;
+  font-size: 21px;
+  box-shadow: none;
+}
+
+/* Individual icon colours and soft backgrounds */
+nav button:nth-child(1)::before {
+  color:#2563EB;
+  background:#E8F0FF;
+}
+nav button:nth-child(2)::before {
+  color:#16A34A;
+  background:#E5F8ED;
+}
+nav button:nth-child(3)::before {
+  color:#9333EA;
+  background:#F3E8FF;
+}
+nav button:nth-child(4)::before {
+  color:#EA580C;
+  background:#FFF0E5;
+}
+nav button:nth-child(5)::before {
+  color:#0891B2;
+  background:#E2F8FB;
+}
+nav button:nth-child(6)::before {
+  color:#A16207;
+  background:#FFF5D6;
+}
+nav button:nth-child(7)::before {
+  color:#0D9488;
+  background:#DDFBF4;
+}
+nav button:nth-child(8)::before {
+  color:#DB2777;
+  background:#FCE7F3;
+}
+nav button:nth-child(9)::before {
+  color:#D97706;
+  background:#FFF3D6;
+}
+nav button:nth-child(10)::before {
+  color:#64748B;
+  background:#EEF2F6;
+}
