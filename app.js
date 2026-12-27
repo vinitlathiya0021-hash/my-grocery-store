@@ -458,4 +458,52 @@ $('addProduct').onclick = async () => {
   say('Product saved successfully');
   await refresh();
 };
-start();
+let barcodeStream = null;
+
+$('scanBarcode').onclick = async () => {
+  if (!('BarcodeDetector' in window)) {
+    return say('Barcode scanning is not supported in this browser.');
+  }
+
+  try {
+    const detector = new BarcodeDetector({
+      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
+    });
+
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+
+    const video = document.createElement('video');
+    video.srcObject = barcodeStream;
+    video.setAttribute('playsinline', '');
+    video.style.width = '100%';
+
+    const reader = $('barcodeReader');
+    reader.innerHTML = '';
+    reader.appendChild(video);
+    await video.play();
+
+    const scan = async () => {
+      if (!barcodeStream) return;
+
+      const codes = await detector.detect(video);
+
+      if (codes.length) {
+        $('barcode').value = codes[0].rawValue;
+        barcodeStream.getTracks().forEach(track => track.stop());
+        barcodeStream = null;
+        reader.innerHTML = '';
+        say('Barcode scanned successfully');
+        return;
+      }
+
+      requestAnimationFrame(scan);
+    };
+
+    scan();
+  } catch (error) {
+    say('Camera error: ' + error.message);
+  }
+};
+                  start();
