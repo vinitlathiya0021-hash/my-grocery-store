@@ -116,7 +116,22 @@ payments.filter(p=>p.supplier_id===s.id).reduce((a,p)=>a+Number(p.amount||0),0)
 render();
 }
 const options=a=>a.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-function render(){$('productList').innerHTML=products.map(p=>`<div class=row>${esc(p.name)} | ${money(p.selling_price)} | Stock ${p.stock_qty} | GST ${p.gst_percent}%</div>`).join('');$('customerList').innerHTML=customers.map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} | Due ${money(c.balance)} | ${c.reminder_days}d | Consent ${c.reminder_consent?'Yes':'No'}</div>`).join('');$('supplierList').innerHTML=suppliers.map(s=>`<div class=row>${esc(s.name)} | Due ${money(s.balance)}</div>`).join('');$('billProduct').innerHTML=options(products);$('purchaseProduct').innerHTML=options(products);$('billCustomer').innerHTML='<option value="">Walk-in</option>'+options(customers);$('payCustomer').innerHTML=options(customers);$('supplierPick').innerHTML=options(suppliers);$('paySupplier').innerHTML=options(suppliers);$('stats').innerHTML=`Sales ${money(sales.reduce((a,s)=>a+ +s.total,0))} • Products ${products.length} • Udhar ${money(customers.reduce((a,c)=>a+ +c.balance,0))}`;$('alerts').innerHTML=products.filter(p=>+p.stock_qty<=+p.low_stock_threshold).map(p=>`<div class=row>Low stock: ${esc(p.name)}</div>`).join('')||'No low stock';}
+function render(){$('productList').innerHTML=products.map(p=>`<div class=row>${esc(p.name)} | ${money(p.selling_price)} | Stock ${p.stock_qty} | GST ${p.gst_percent}%</div>`).join('');$('customerList').innerHTML=customers.map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} | Due ${money(c.balance)} | ${c.reminder_days}d | Consent ${c.reminder_consent?'Yes':'No'}</div>`).join('');$('supplierList').innerHTML=suppliers.map(s=>`<div class=row>${esc(s.name)} | Due ${money(s.balance)}</div>`).join('');$('billProduct').innerHTML=options(products);$('purchaseProduct').innerHTML=options(products);$('billCustomer').innerHTML='<option value="">Walk-in</option>'+options(customers);$('payCustomer').innerHTML=options(customers);$('supplierPick').innerHTML=options(suppliers);$('paySupplier').innerHTML=options(suppliers);$('stats').innerHTML=`Sales ${money(sales.reduce((a,s)=>a+ +s.total,0))} • Products ${products.length} • Udhar ${money(customers.reduce((a,c)=>a+ +c.balance,0))}`;const alerts=[];
+products.forEach(p=>{
+  if(Number(p.stock_qty)<=Number(p.low_stock_threshold)){
+    alerts.push('Low stock: '+esc(p.name));
+  }
+  if(p.expiry_date){
+    const d=new Date(p.expiry_date+'T00:00:00');
+    const today=new Date();
+    today.setHours(0,0,0,0);
+    const days=(d-today)/86400000;
+    if(days>=0&&days<=30){
+      alerts.push('Expiry soon: '+esc(p.name)+' ('+p.expiry_date+')');
+    }
+  }
+});
+$('alerts').innerHTML=alerts.map(x=>'<div class=row>'+x+'</div>').join('')||'No low stock / expiry alerts';
 $('addProduct').onclick=async()=>{if(role!=='owner')return say('Owner permission required');let name=$('pn').value.trim();if(!name)return;let row={store_id:store,name,barcode:$('barcode').value||null,category:$('category').value||null,unit:$('unit').value||'pcs',cost_price:+$('cost').value||0,selling_price:+$('price').value||0,mrp:+$('mrp').value||null,gst_percent:+$('gst').value||0,stock_qty:+$('stock').value||0,low_stock_threshold:+$('minimum').value||0,expiry_date:$('expiry').value||null,active:true};let {error}=await db.from('products').insert(row);say(error?.message||'Product saved');if(!error)refresh()};
 $('addCustomer').onclick=async()=>{let name=$('cn').value.trim();if(!name)return;let {error}=await db.from('customers').insert({store_id:store,name,phone:$('phone').value||null,reminder_days:+$('interval').value,reminder_consent:$('consent').checked,balance:0});say(error?.message||'Customer saved');if(!error)refresh()};
 $('addSupplier').onclick=async()=>{if(role!=='owner')return say('Owner only');let {error}=await db.from('suppliers').insert({store_id:store,name:$('sn').value.trim(),phone:$('sp').value||null,balance:0});say(error?.message||'Supplier saved');if(!error)refresh()};
