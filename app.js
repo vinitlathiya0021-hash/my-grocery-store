@@ -572,13 +572,45 @@ async function startBarcodeScanner(target) {
           if (results.length) {
             const code = results[0].rawValue;
 
-            if (target === 'barcodeReader') {
-              $('barcode').value = code;
+if (target === 'barcodeReader') {
+  const p = await findProductByBarcode(code);
 
-              const p = await findProductByBarcode(code);
-              say(p ? 'Product already exists: ' + p.name :
-                'Barcode captured. Enter product details and save.');
-            } else {
+  if (p) {
+    $('pn').value = p.name || '';
+    $('barcode').value = p.barcode || code;
+    $('category').value = p.category || '';
+    $('unit').value = p.unit || 'pcs';
+    $('cost').value = p.cost_price ?? '';
+    $('price').value = p.selling_price ?? '';
+    $('mrp').value = p.mrp ?? '';
+    $('gst').value = p.gst_percent ?? '';
+    $('stock').value = p.stock_qty ?? '';
+    $('minimum').value = p.low_stock_threshold ?? '';
+    $('expiry').value = p.expiry_date || '';
+
+    editingProductId = p.id;
+    $('addProduct').textContent = 'Update product';
+    say('Product found. You can change price and update.');
+  } else {
+    editingProductId = null;
+    $('barcode').value = code;
+    $('pn').value = '';
+    $('category').value = '';
+    $('unit').value = 'pcs';
+    $('cost').value = '';
+    $('price').value = '';
+    $('mrp').value = '';
+    $('gst').value = '';
+    $('stock').value = '';
+    $('minimum').value = '';
+    $('expiry').value = '';
+    $('addProduct').textContent = 'Save product';
+    say('New product. Enter details and save.');
+  }
+
+  stopBarcodeScanner();
+  return;
+}             else {
               const p = await findProductByBarcode(code);
 
               if (p) {
