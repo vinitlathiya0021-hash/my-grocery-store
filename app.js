@@ -134,6 +134,7 @@ products.forEach(p=>{
   }
 });
 $('alerts').innerHTML=alerts.map(x=>'<div class=row>'+x+'</div>').join('')||'No low stock / expiry alerts';
+                 }                  
 $('addProduct').onclick=async()=>{if(role!=='owner')return say('Owner permission required');let name=$('pn').value.trim();if(!name)return;let row={store_id:store,name,barcode:$('barcode').value||null,category:$('category').value||null,unit:$('unit').value||'pcs',cost_price:+$('cost').value||0,selling_price:+$('price').value||0,mrp:+$('mrp').value||null,gst_percent:+$('gst').value||0,stock_qty:+$('stock').value||0,low_stock_threshold:+$('minimum').value||0,expiry_date:$('expiry').value||null,active:true};let {error}=await db.from('products').insert(row);say(error?.message||'Product saved');if(!error)refresh()};
 $('addCustomer').onclick=async()=>{let name=$('cn').value.trim();if(!name)return;let {error}=await db.from('customers').insert({store_id:store,name,phone:$('phone').value||null,reminder_days:+$('interval').value,reminder_consent:$('consent').checked,balance:0});say(error?.message||'Customer saved');if(!error)refresh()};
 $('addSupplier').onclick=async()=>{if(role!=='owner')return say('Owner only');let {error}=await db.from('suppliers').insert({store_id:store,name:$('sn').value.trim(),phone:$('sp').value||null,balance:0});say(error?.message||'Supplier saved');if(!error)refresh()};
