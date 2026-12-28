@@ -462,11 +462,81 @@ $('addProduct').onclick = async () => {
   await refresh();
 };
 let barcodeStream = null;
+let barcodeVideo = null;
+let barcodeFrame = null;
+let barcodeBusy = false;
 
-$('scanBarcode').onclick = async () => {
-  if (!('BarcodeDetector' in window)) {
-    return say('Barcode scanning is not supported in this browser.');
+function stopBarcodeScanner() {
+  if (barcodeFrame) cancelAnimationFrame(barcodeFrame);
+  barcodeFrame = null;
+
+  if (barcodeStream) {
+    barcodeStream.getTracks().forEach(track => track.stop());
   }
+
+  barcodeStream = null;
+
+  if (barcodeVideo) {
+    barcodeVideo.srcObject = null;
+    barcodeVideo.remove();
+  }
+
+  barcodeVideo = null;
+  barcodeBusy = false;
+
+  ['barcodeReader', 'billBarcodeReader'].forEach(id => {
+    if ($(id)) $(id).innerHTML = '';
+  });
+}
+
+async function findProductByBarcode(code) {
+  const { data, error } = await db.from('products')
+    .select('*')
+    .eq('store_id', store)
+    .eq('barcode', code)
+    .limit(1);
+
+  if (error) throw error;
+  return data?.[0] || null;
+}
+
+function addScannedProductToCart(p) {
+  if (!p) return say('Product not found');
+
+  const existing = cart.find(x => x.product_id === p.id);
+  const currentQty = existing ? existing.qty : 0;
+
+  if (currentQty + 1 > Number(p.stock_qty || 0)) {
+    return say('Insufficient stock: ' + p.name);
+  }
+
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({
+      product_id: p.id,
+      name: p.name,
+      qty: 1,
+      price: Number(p.selling_price || 0),
+      purchase_price: Number(p.cost_price || 0),
+      gst: Number(p.gst_percent || 0)
+    });
+  }
+
+  drawCart();
+  say('Added: ' + p.name);
+}
+
+async function startBarcodeScanner(target) {
+  if (!('BarcodeDetector' in window)) {
+    return say('Barcode scanning not supported. Use updated Chrome.');
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return say('Camera requires HTTPS and permission.');
+  }
+
+  stopBarcodeScanner();
 
   try {
     const detector = new BarcodeDetector({
@@ -474,39 +544,74 @@ $('scanBarcode').onclick = async () => {
     });
 
     barcodeStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' }
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
     });
 
-    const video = document.createElement('video');
-    video.srcObject = barcodeStream;
-    video.setAttribute('playsinline', '');
-    video.style.width = '100%';
+    const container = $(target);
+    barcodeVideo = document.createElement('video');
+    barcodeVideo.setAttribute('playsinline', '');
+    barcodeVideo.muted = true;
+    barcodeVideo.style.width = '100%';
+    barcodeVideo.srcObject = barcodeStream;
 
-    const reader = $('barcodeReader');
-    reader.innerHTML = '';
-    reader.appendChild(video);
-    await video.play();
+    container.innerHTML = '';
+    container.appendChild(barcodeVideo);
+
+    await barcodeVideo.play();
 
     const scan = async () => {
-      if (!barcodeStream) return;
+      if (!barcodeVideo || !barcodeStream) return;
 
-      const codes = await detector.detect(video);
+      try {
+        if (!barcodeBusy) {
+          barcodeBusy = true;
+          const results = await detector.detect(barcodeVideo);
+          barcodeBusy = false;
 
-      if (codes.length) {
-        $('barcode').value = codes[0].rawValue;
-        barcodeStream.getTracks().forEach(track => track.stop());
-        barcodeStream = null;
-        reader.innerHTML = '';
-        say('Barcode scanned successfully');
-        return;
+          if (results.length) {
+            const code = results[0].rawValue;
+
+            if (target === 'barcodeReader') {
+              $('barcode').value = code;
+
+              const p = await findProductByBarcode(code);
+              say(p ? 'Product already exists: ' + p.name :
+                'Barcode captured. Enter product details and save.');
+            } else {
+              const p = await findProductByBarcode(code);
+
+              if (p) {
+                addScannedProductToCart(p);
+              } else {
+                say('Product not found. First save it in Products.');
+              }
+            }
+
+            stopBarcodeScanner();
+            return;
+          }
+        }
+      } catch (e) {
+        barcodeBusy = false;
+        say('Scanning error: ' + e.message);
       }
 
-      requestAnimationFrame(scan);
+      barcodeFrame = requestAnimationFrame(scan);
     };
 
-    scan();
-  } catch (error) {
-    say('Camera error: ' + error.message);
+    say('Camera started. Show product barcode.');
+    barcodeFrame = requestAnimationFrame(scan);
+
+  } catch (e) {
+    stopBarcodeScanner();
+    say('Camera error: ' + (e.message || 'Allow camera permission.'));
   }
-};
+}
+
+$('scanBarcode').onclick = () => startBarcodeScanner('barcodeReader');
+$('scanBillBarcode').onclick = () => startBarcodeScanner('billBarcodeReader');
+
+$('discount').addEventListener('input', drawCart);
+$('billKind').addEventListener('change', drawCart);
                   start();
