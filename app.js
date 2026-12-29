@@ -699,4 +699,69 @@ $('scanBillBarcode').onclick = () => startBarcodeScanner('billBarcodeReader');
 
 $('discount').addEventListener('input', drawCart);
 $('billKind').addEventListener('change', drawCart);
-                  start();
+// Staff account creation - owner only
+$('createStaff').onclick = async () => {
+  if (role !== 'owner') {
+    $('staffMsg').textContent = 'Only owner can create staff.';
+    return;
+  }
+
+  const name = $('staffName').value.trim();
+  let phone = $('staffPhone').value.replace(/\D/g, '');
+  const password = $('staffPassword').value;
+
+  if (phone.length === 10) phone = '+91' + phone;
+
+  if (name.length < 2) {
+    $('staffMsg').textContent = 'Enter valid staff name.';
+    return;
+  }
+
+  if (!/^\+91[6-9]\d{9}$/.test(phone)) {
+    $('staffMsg').textContent = 'Enter valid Indian mobile number.';
+    return;
+  }
+
+  if (password.length < 12) {
+    $('staffMsg').textContent = 'Password minimum 12 characters હોવો જોઈએ.';
+    return;
+  }
+
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) throw new Error('Owner login required.');
+
+    const c = config();
+    const response = await fetch(
+      c.url.replace(/\/+$/, '') + '/functions/v1/staff-login',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': c.key,
+          'Authorization': 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          action: 'create_staff',
+          name,
+          phone,
+          password
+        })
+      }
+    );
+
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Staff account creation failed.');
+    }
+
+    $('staffMsg').textContent = 'Staff account created successfully.';
+    $('staffName').value = '';
+    $('staffPhone').value = '';
+    $('staffPassword').value = '';
+
+  } catch (error) {
+    $('staffMsg').textContent = error.message;
+  }
+};
+start();
