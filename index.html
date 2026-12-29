@@ -33,4 +33,14 @@
 </section>
 <section id="reports" class="card page" hidden><h2>Reports</h2><input id="from" type="date"><input id="to" type="date"><button id="report">Show report</button><button id="exportSales">Export sales CSV</button><div id="reportOut"></div></section>
 <section id="reminders" class="card page" hidden><h2>Outstanding reminders</h2><p>Eligible customers only. Automatic sending requires WhatsApp Business API or SMS gateway, templates and consent.</p><button id="eligible">Show eligible customers</button><div id="eligibleList"></div></section>
-<section id="settings" class="card page" hidden><h2>Settings & Backup</h2><button id="backup">Download JSON backup</button><button id="refresh">Refresh</button><p id="role"></p></section></section></main><script src="app.js?v=12"></script></body></html>
+<section id="settings" class="card page" hidden><h2>Settings & Backup</h2><button id="backup">Download JSON backup</button><button id="refresh">Refresh</button><p id="role"></p>
+<div id="staffManagement" hidden>
+  <h2>Staff Management</h2>
+  <p>Owner can create staff accounts.</p>
+  <input id="staffName" placeholder="Staff name">
+  <input id="staffPhone" type="tel" placeholder="Mobile number">
+  <input id="staffPassword" type="password" placeholder="Staff password (minimum 12 characters)">
+  <button id="createStaff" type="button">Create Staff Account</button>
+  <div id="staffMsg"></div>
+</div>
+</section></main><script src="app.js?v=12"></script></body></html>
