@@ -55,7 +55,16 @@ $('saveNewPassword').onclick=async()=>{
     setTimeout(()=>show('auth'),1200);
   }catch(error){$('resetMsg').textContent='Password update error: '+(error.message||'Reset link fari request karo.');}
 };
-$('login').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)say(error.message);else start()};
+$('login').onclick=async()=>{
+  const loginId=$('email').value.trim();
+  const password=$('password').value;
+  if(!loginId||!password)return say('Mobile number / Email ane Password nakho.');
+  const isEmail=loginId.includes('@');
+  const phone=loginId.replace(/[\s()-]/g,'').startsWith('+')?loginId.replace(/[\s()-]/g,''):(loginId.replace(/\D/g,'').length===10?'+91'+loginId.replace(/\D/g,''):loginId.replace(/[\s()-]/g,''));
+  const credentials=isEmail?{email:loginId,password}:{phone,password};
+  const {error}=await db.auth.signInWithPassword(credentials);
+  if(error)say('Login failed: '+error.message);else start();
+};
 $('logout').onclick=async()=>{await db.auth.signOut();show('auth')};
 async function start(){
   const c=config();
@@ -86,16 +95,20 @@ if(!m){
   show('auth');
   say('No active membership found for this login.');
   return;
-} store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;nav();await refresh();
+} store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;
+    if($('discount')){ $('discount').disabled=role!=='owner'; if(role!=='owner')$('discount').value='0'; }
+    nav();await refresh();
   }catch(error){
     show('setup');
     say('Supabase startup error: '+(error.message||'Please check URL, key and internet.'));
   }
 }
 function nav(){
-let pages=['home','billing','products','purchases','customers','suppliers','payments','reports','reminders','settings'];
-let icons=['⌂','🧾','🧺','🛒','👥','🚚','💳','📊','🔔','⚙️'];
-$('nav').innerHTML=pages.map((p,i)=>`<button data-p="${p}"><span>${icons[i]}</span> ${p}</button>`).join('');
+const ownerPages=['home','billing','products','purchases','customers','suppliers','payments','reports','reminders','settings'];
+const staffPages=['home','billing','customers','payments'];
+let pages=role==='owner'?ownerPages:staffPages;
+let iconMap={home:'⌂',billing:'🧾',products:'🧺',purchases:'🛒',customers:'👥',suppliers:'🚚',payments:'💳',reports:'📊',reminders:'🔔',settings:'⚙️'};
+$('nav').innerHTML=pages.map(p=>`<button data-p="${p}"><span>${iconMap[p]}</span> ${p}</button>`).join('');
 $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==b.dataset.p));
 }async function get(t,order='created_at'){let {data,error}=await db.from(t).select('*').eq('store_id',store).order(order,{ascending:false}).limit(1000);if(error){say(error.message);return []}return data||[]}
 async function refresh(){
@@ -164,7 +177,8 @@ $('saveBill').onclick=async()=>{
   if(!cart.length)return say('Cart is empty');
 
   const subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0);
-  const discount=+$('discount').value||0;
+  const discount=role==='owner'?(+$('discount').value||0):0;
+  if(role!=='owner'&&$('discount'))$('discount').value='0';
 
   if(discount<0||discount>subtotal)
     return say('Invalid discount');
