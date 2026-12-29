@@ -59,11 +59,50 @@ $('login').onclick=async()=>{
   const loginId=$('email').value.trim();
   const password=$('password').value;
   if(!loginId||!password)return say('Mobile number / Email ane Password nakho.');
-  const isEmail=loginId.includes('@');
-  const phone=loginId.replace(/[\s()-]/g,'').startsWith('+')?loginId.replace(/[\s()-]/g,''):(loginId.replace(/\D/g,'').length===10?'+91'+loginId.replace(/\D/g,''):loginId.replace(/[\s()-]/g,''));
-  const credentials=isEmail?{email:loginId,password}:{phone,password};
-  const {error}=await db.auth.signInWithPassword(credentials);
-  if(error)say('Login failed: '+error.message);else start();
+const isEmail=loginId.includes('@');
+
+if(isEmail){
+  const {error}=await db.auth.signInWithPassword({
+    email:loginId,
+    password
+  });
+  if(error) say('Login failed: '+error.message);
+  else await start();
+}else{
+  const digits=loginId.replace(/\D/g,'');
+  const phone=digits.length===10?'+91'+digits:'+'+digits;
+
+  if(!/^\+91[6-9]\d{9}$/.test(phone))
+    return say('Valid mobile number nakho.');
+
+  try{
+    const c=config();
+    const response=await fetch(
+      c.url.replace(/\/$/,'')+'/functions/v1/mobile-login',
+      {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'apikey':c.key
+        },
+        body:JSON.stringify({phone,password})
+      }
+    );
+
+    const result=await response.json();
+    if(!response.ok || !result.success)
+      throw new Error(result.error||'Login failed');
+
+    const {error}=await db.auth.setSession({
+      access_token:result.access_token,
+      refresh_token:result.refresh_token
+    });
+    if(error) throw error;
+    await start();
+  }catch(error){
+    say('Login failed: '+error.message);
+  }
+}  
 };
 $('logout').onclick=async()=>{await db.auth.signOut();show('auth')};
 async function start(){
