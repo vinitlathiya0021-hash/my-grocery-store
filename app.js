@@ -134,7 +134,7 @@ if(!m){
   show('auth');
   say('No active membership found for this login.');
   return;
-} store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;
+} store=m.store_id;role=m.role;show('app');$('logout').hidden=false;$('role').textContent='Role: '+role;$('staffManagement').hidden = role !== 'owner';
     if($('discount')){ $('discount').disabled=role!=='owner'; if(role!=='owner')$('discount').value='0'; }
     nav();await refresh();
   }catch(error){
