@@ -733,7 +733,7 @@ $('createStaff').onclick = async () => {
 
     const c = config();
     const response = await fetch(
-      c.url.replace(/\/+$/, '') + '/functions/v1/staff-login-',
+      c.url.replace(/\/+$/, '') + '/functions/v1/staff-login',
       {
         method: 'POST',
         headers: {
