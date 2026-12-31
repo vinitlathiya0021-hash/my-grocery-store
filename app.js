@@ -405,9 +405,13 @@ $('collect').onclick=async()=>{
   say('Payment collected and balance updated');
   await refresh();
 };
-$('paySupplierBtn').onclick=async()=>{  let a=Number($('supplierPayAmount').value);
+$('paySupplierBtn').onclick=async()=>{
+  let a=Number($('supplierPayAmount').value);
   let id=$('paySupplier').value;
-  if(!id||a<=0)return say('Select supplier and enter valid amount');
+
+  if(!id || !Number.isFinite(a) || a<=0)
+    return say('Select supplier and enter valid amount');
+
   let {error}=await db.from('supplier_payments').insert({
     store_id:store,
     supplier_id:id,
@@ -415,7 +419,9 @@ $('paySupplierBtn').onclick=async()=>{  let a=Number($('supplierPayAmount').valu
     payment_date:new Date().toISOString().slice(0,10),
     payment_mode:$('supplierPayMethod').value
   });
+
   if(error)return say(error.message);
+
   $('supplierPayAmount').value='';
   say('Supplier payment saved');
   await refresh();
