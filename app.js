@@ -256,7 +256,7 @@ if (paymentType === 'credit' && !customerId) {
 db.from('sale_items').insert(
 cart.map(x=>({
 sale_id:s.id,
-product_id:x.produc  t_id,
+product_id:x.product_id,
 product_name:x.name,
 quantity:x.qty,
 purchase_price:x.purchase_price||0,
