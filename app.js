@@ -529,22 +529,43 @@ $('exportSales').onclick = () => {
 $('backup').onclick=async()=>{
   try{
     const tables=[
-      'sale_items',
-      'customer_payments',
-      'supplier_payments'
-    ];
+  'customer_payments',
+  'supplier_payments'
+];
 
-    const records={};
+const records={};
 
-    for(const table of tables){
-      const {data,error}=await db
-        .from(table)
-        .select('*')
-        .eq('store_id',store);
+for(const table of tables){
+  const {data,error}=await db
+    .from(table)
+    .select('*')
+    .eq('store_id',store);
 
-      if(error) throw error;
-      records[table]=data||[];
-    }
+  if(error) throw error;
+  records[table]=data||[];
+}
+
+// Sale items are linked through sales.id
+const {data:saleRows,error:saleError}=await db
+  .from('sales')
+  .select('id')
+  .eq('store_id',store);
+
+if(saleError) throw saleError;
+
+const saleIds=(saleRows||[]).map(x=>x.id);
+
+records.sale_items=[];
+
+if(saleIds.length){
+  const {data:itemRows,error:itemError}=await db
+    .from('sale_items')
+    .select('*')
+    .in('sale_id',saleIds);
+
+  if(itemError) throw itemError;
+  records.sale_items=itemRows||[];
+}
 
     const backupData={
       backup_date:new Date().toISOString(),
