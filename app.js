@@ -478,7 +478,57 @@ $('report').onclick=async()=>{
 };
 
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
-$('exportProducts').onclick=()=>download('products.csv',products);$('exportSales').onclick=()=>download('sales.csv',sales);$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products,customers,suppliers,sales},null,2)],{type:'application/json'}));a.download='grocery-backup.json';a.click()};$('refresh').onclick=refresh; 
+$('backup').onclick=async()=>{
+  try{
+    const tables=[
+      'sale_items',
+      'customer_payments',
+      'supplier_payments'
+    ];
+
+    const records={};
+
+    for(const table of tables){
+      const {data,error}=await db
+        .from(table)
+        .select('*')
+        .eq('store_id',store);
+
+      if(error) throw error;
+      records[table]=data||[];
+    }
+
+    const backupData={
+      backup_date:new Date().toISOString(),
+      products,
+      customers,
+      suppliers,
+      sales,
+      ...records
+    };
+
+    const blob=new Blob(
+      [JSON.stringify(backupData,null,2)],
+      {type:'application/json'}
+    );
+
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download='krishna-grocery-backup.json';
+    a.click();
+
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+    say('Complete backup downloaded successfully');
+
+  }catch(error){
+    say('Backup failed: '+error.message);
+  }
+};
+
+$('refresh').onclick=refresh;
 let editingProductId = null;
 
 function renderProductEditorList() {
