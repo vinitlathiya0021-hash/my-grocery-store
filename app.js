@@ -490,7 +490,38 @@ $('report').onclick=async()=>{
     `Profit: ${money(profit)}`;
 };
 
-function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
+function download(name, data) {
+  if (!Array.isArray(data) || data.length === 0) {
+    return say('No sales data to export');
+  }
+
+  const keys = Object.keys(data[0] || {});
+  const csv = [
+    keys.join(','),
+    ...data.map(row =>
+      keys.map(key =>
+        '"' + String(row[key] ?? '').replace(/"/g, '""') + '"'
+      ).join(',')
+    )
+  ].join('\r\n');
+
+  const blob = new Blob(['\uFEFF' + csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = name;
+  link.style.display = 'none';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
 $('exportSales').onclick=()=>{
   download('sales.csv',sales);
 };
