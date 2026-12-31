@@ -427,19 +427,56 @@ $('paySupplierBtn').onclick=async()=>{
   await refresh();
 };
 $('eligible').onclick=()=>$('eligibleList').innerHTML=customers.filter(c=>c.reminder_consent&&+c.balance>0).map(c=>`<div class=row>${esc(c.name)} ${esc(c.phone||'')} — ${money(c.balance)} — every ${c.reminder_days} days</div>`).join('')||'No eligible reminders';
+
 $('report').onclick=async()=>{
-let a=$('from').value?new Date($('from').value):new Date(0),
-b=$('to').value?new Date($('to').value+'T23:59:59'):new Date(),
-rows=sales.filter(s=>new Date(s.created_at)>=a&&new Date(s.created_at)<=b);
-let revenue=rows.reduce((x,s)=>x+Number(s.total||0),0);
-let cost=0;
-if(rows.length){
-let {data:items,error}=await db.from('sale_items').select('quantity,purchase_price,sale_id').in('sale_id',rows.map(s=>s.id));
-if(error)return say(error.message);
-cost=(items||[]).reduce((x,i)=>x+Number(i.quantity||0)*Number(i.purchase_price||0),0);
-}
-$('reportOut').textContent=`Bills ${rows.length}; Sales ${money(revenue)}; Purchase Cost ${money(cost)}; Profit ${money(revenue-cost)}`;
+  const fromValue=$('from').value;
+  const toValue=$('to').value;
+
+  if(!fromValue || !toValue)
+    return say('Select From and To dates');
+
+  const from=new Date(fromValue+'T00:00:00');
+  const to=new Date(toValue+'T23:59:59.999');
+
+  if(!Number.isFinite(from.getTime()) ||
+     !Number.isFinite(to.getTime()) || from>to)
+    return say('Invalid date range');
+
+  const rows=sales.filter(s=>{
+    const d=new Date(s.created_at);
+    return Number.isFinite(d.getTime()) && d>=from && d<=to;
+  });
+
+  const revenue=rows.reduce(
+    (sum,s)=>sum+Number(s.total||0),0
+  );
+
+  let cost=0;
+
+  if(rows.length){
+    const ids=rows.map(s=>s.id);
+
+    const {data:items,error}=await db
+      .from('sale_items')
+      .select('quantity,purchase_price,sale_id')
+      .in('sale_id',ids);
+
+    if(error)return say(error.message);
+
+    cost=(items||[]).reduce((sum,item)=>
+      sum+Number(item.quantity||0)*
+      Number(item.purchase_price||0),0);
+  }
+
+  const profit=revenue-cost;
+
+  $('reportOut').textContent=
+    `Bills: ${rows.length}; `+
+    `Sales: ${money(revenue)}; `+
+    `Purchase Cost: ${money(cost)}; `+
+    `Profit: ${money(profit)}`;
 };
+
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
 $('exportProducts').onclick=()=>download('products.csv',products);$('exportSales').onclick=()=>download('sales.csv',sales);$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products,customers,suppliers,sales},null,2)],{type:'application/json'}));a.download='grocery-backup.json';a.click()};$('refresh').onclick=refresh; 
 let editingProductId = null;
