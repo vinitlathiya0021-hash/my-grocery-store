@@ -522,8 +522,9 @@ function download(name, data) {
 
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
-$('exportSales').onclick=()=>{
-  download('sales.csv',sales);
+$('exportSales').onclick = () => {
+  alert('Export button clicked');
+  download('sales.csv', sales);
 };
 $('backup').onclick=async()=>{
   try{
