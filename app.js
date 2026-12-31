@@ -378,7 +378,8 @@ $('savePurchase').onclick=async()=>{
 $('collect').onclick=async()=>{
   let a=Number($('payAmount').value);
   let id=$('payCustomer').value;
-  if(!id||a<=0)return say('Select customer and enter valid amount');
+  if(!id || !Number.isFinite(a) || a<=0)
+  return say('Select customer and enter valid amount');
 
   let {data:c,error:ce}=await db.from('customers')
     .select('balance').eq('id',id).eq('store_id',store).single();
