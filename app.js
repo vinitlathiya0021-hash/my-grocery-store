@@ -491,6 +491,9 @@ $('report').onclick=async()=>{
 };
 
 function download(name,data){let keys=Object.keys(data[0]||{}),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click()}
+$('exportSales').onclick=()=>{
+  download('sales.csv',sales);
+};
 $('backup').onclick=async()=>{
   try{
     const tables=[
