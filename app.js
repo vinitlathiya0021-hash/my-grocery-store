@@ -214,7 +214,12 @@ function drawCart(){
 window.removeCart=i=>{cart.splice(i,1);drawCart()};
 $('saveBill').onclick=async()=>{
   if(!cart.length)return say('Cart is empty');
+const paymentType = $('payment').value;
+const customerId = $('billCustomer').value;
 
+if (paymentType === 'credit' && !customerId) {
+  return say('Select customer for Udhar bill');
+}
   const subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0);
   const discount=role==='owner'?(+$('discount').value||0):0;
   if(role!=='owner'&&$('discount'))$('discount').value='0';
@@ -238,9 +243,9 @@ $('saveBill').onclick=async()=>{
   const {data:s,error}=await db.from('sales')
     .insert({
       store_id:store,
-      customer_id:$('billCustomer').value||null,
+      customer_id:customerId,
       subtotal,discount,total,
-      payment_type:$('payment').value,
+      payment_type:paymentType,
       bill_type:$('billKind').value.toUpperCase(),
       status:'completed'
     }).select().single();
@@ -251,7 +256,7 @@ $('saveBill').onclick=async()=>{
 db.from('sale_items').insert(
 cart.map(x=>({
 sale_id:s.id,
-product_id:x.product_id,
+product_id:x.produc  t_id,
 product_name:x.name,
 quantity:x.qty,
 purchase_price:x.purchase_price||0,
@@ -286,9 +291,8 @@ if(se)return say('Stock update failed: '+se.message);
 if(!updated || !updated.length)
   return say('Bill saved, but stock was not updated. Check owner policy.');
 }
-if($('payment').value==='credit'){
-  const cid=$('billCustomer').value;
-  if(!cid)return say('Select customer for Udhar bill');
+if(paymentType==='credit'){
+  const cid=customerId;
 
   const {data:c,error:ce}=await db.from('customers')
     .select('balance').eq('id',cid)
