@@ -405,24 +405,37 @@ $('collect').onclick=async()=>{
   say('Payment collected and balance updated');
   await refresh();
 };
-$('paySupplierBtn').onclick=async()=>{
-  let a=Number($('supplierPayAmount').value);
-  let id=$('paySupplier').value;
+$('paySupplierBtn').onclick = async () => {
+  const a = Number($('supplierPayAmount').value);
+  const id = $('paySupplier').value;
 
-  if(!id || !Number.isFinite(a) || a<=0)
+  if (!id || !Number.isFinite(a) || a <= 0)
     return say('Select supplier and enter valid amount');
 
-  let {error}=await db.from('supplier_payments').insert({
-    store_id:store,
-    supplier_id:id,
-    amount:a,
-    payment_date:new Date().toISOString().slice(0,10),
-    payment_mode:$('supplierPayMethod').value
+  const supplier = suppliers.find(s => s.id === id);
+
+  if (!supplier)
+    return say('Supplier not found');
+
+  const due = Number(supplier.balance || 0);
+
+  if (due <= 0)
+    return say('No pending due for this supplier');
+
+  if (a > due)
+    return say('Payment cannot exceed supplier due: ' + money(due));
+
+  const { error } = await db.from('supplier_payments').insert({
+    store_id: store,
+    supplier_id: id,
+    amount: a,
+    payment_date: new Date().toISOString().slice(0, 10),
+    payment_mode: $('supplierPayMethod').value
   });
 
-  if(error)return say(error.message);
+  if (error) return say(error.message);
 
-  $('supplierPayAmount').value='';
+  $('supplierPayAmount').value = '';
   say('Supplier payment saved');
   await refresh();
 };
