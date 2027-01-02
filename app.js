@@ -526,55 +526,46 @@ $('exportSales').onclick = () => {
   alert('Export button clicked');
   download('sales.csv', sales);
 };
+
 $('backup').onclick=async()=>{
   try{
     const tables=[
-  'customer_payments',
-  'supplier_payments'
-];
-
-const records={};
-
-for(const table of tables){
-  const {data,error}=await db
-    .from(table)
-    .select('*')
-    .eq('store_id',store);
-
-  if(error) throw error;
-  records[table]=data||[];
-}
-
-// Sale items are linked through sales.id
-const {data:saleRows,error:saleError}=await db
-  .from('sales')
-  .select('id')
-  .eq('store_id',store);
-
-if(saleError) throw saleError;
-
-const saleIds=(saleRows||[]).map(x=>x.id);
-
-records.sale_items=[];
-
-if(saleIds.length){
-  const {data:itemRows,error:itemError}=await db
-    .from('sale_items')
-    .select('*')
-    .in('sale_id',saleIds);
-
-  if(itemError) throw itemError;
-  records.sale_items=itemRows||[];
-}
+      'products',
+      'customers',
+      'suppliers',
+      'sales',
+      'customer_payments',
+      'supplier_payments'
+    ];
 
     const backupData={
+      format_version:2,
       backup_date:new Date().toISOString(),
-      products,
-      customers,
-      suppliers,
-      sales,
-      ...records
+      store_id:store
     };
+
+    for(const table of tables){
+      const {data,error}=await db
+        .from(table)
+        .select('*')
+        .eq('store_id',store);
+
+      if(error)throw error;
+      backupData[table]=data||[];
+    }
+
+    const saleIds=backupData.sales.map(x=>x.id);
+    backupData.sale_items=[];
+
+    if(saleIds.length){
+      const {data,error}=await db
+        .from('sale_items')
+        .select('*')
+        .in('sale_id',saleIds);
+
+      if(error)throw error;
+      backupData.sale_items=data||[];
+    }
 
     const blob=new Blob(
       [JSON.stringify(backupData,null,2)],
@@ -583,19 +574,91 @@ if(saleIds.length){
 
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
-
     a.href=url;
     a.download='krishna-grocery-backup.json';
     a.click();
 
     setTimeout(()=>URL.revokeObjectURL(url),1000);
-
     say('Complete backup downloaded successfully');
 
   }catch(error){
     say('Backup failed: '+error.message);
   }
 };
+
+$('restoreBackup').onclick=async()=>{
+  if(role!=='owner'){
+    say('Only owner can restore backup');
+    return;
+  }
+
+  const file=$('restoreFile').files[0];
+
+  if(!file){
+    say('Please select a backup JSON file');
+    return;
+  }
+
+  try{
+    const backup=JSON.parse(await file.text());
+
+    if(backup.format_version!==2 ||
+       String(backup.store_id)!==String(store)){
+      throw new Error('Invalid backup or different store');
+    }
+
+    const order=[
+      'products',
+      'customers',
+      'suppliers',
+      'sales',
+      'sale_items',
+      'customer_payments',
+      'supplier_payments'
+    ];
+
+    for(const table of order){
+      const rows=backup[table]||[];
+
+      if(!Array.isArray(rows)){
+        throw new Error('Invalid '+table+' data');
+      }
+
+      if(rows.some(row=>
+        !row.id ||
+        String(row.store_id||'')!==String(store)
+      )){
+        throw new Error('Invalid store or ID in '+table);
+      }
+    }
+
+    const summary=order.map(
+      t=>t+': '+(backup[t]||[]).length
+    ).join('\n');
+
+    if(!confirm(
+      'Restore this backup? Existing records will be updated. Records not in backup will remain.\n\n'+summary
+    ))return;
+
+    for(const table of order){
+      const rows=backup[table]||[];
+      if(!rows.length)continue;
+
+      const {error}=await db
+        .from(table)
+        .upsert(rows,{onConflict:'id'});
+
+      if(error)throw error;
+    }
+
+    await refresh();
+    say('Backup restored successfully');
+
+  }catch(error){
+    say('Restore failed: '+error.message);
+  }
+};
+
 
 $('refresh').onclick=refresh;
 let editingProductId = null;
