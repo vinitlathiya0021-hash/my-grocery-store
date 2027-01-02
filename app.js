@@ -624,12 +624,25 @@ $('restoreBackup').onclick=async()=>{
         throw new Error('Invalid '+table+' data');
       }
 
-      if(rows.some(row=>
-        !row.id ||
-        String(row.store_id||'')!==String(store)
-      )){
-        throw new Error('Invalid store or ID in '+table);
-      }
+     if(table==='sale_items'){
+  const validSaleIds=new Set(
+    (backup.sales||[]).map(sale=>String(sale.id))
+  );
+
+  if(rows.some(row=>
+    !row.id ||
+    !row.sale_id ||
+    !validSaleIds.has(String(row.sale_id))
+  )){
+    throw new Error('Invalid sale item ID or sale reference');
+  }
+
+}else if(rows.some(row=>
+  !row.id ||
+  String(row.store_id||'')!==String(store)
+)){
+  throw new Error('Invalid store or ID in '+table);
+     } 
     }
 
     const summary=order.map(
